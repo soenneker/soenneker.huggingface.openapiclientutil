@@ -20,19 +20,20 @@ public sealed class HuggingFaceOpenApiClientUtil : IHuggingFaceOpenApiClientUtil
 
     public HuggingFaceOpenApiClientUtil(IHuggingFaceOpenApiHttpClient httpClientUtil, IConfiguration configuration)
     {
-        _client = new AsyncSingleton<HuggingFaceOpenApiClient>(async token =>
+        _client = new AsyncSingleton<HuggingFaceOpenApiClient>((httpClientUtil, configuration), static async (state, token) =>
         {
-            HttpClient httpClient = await httpClientUtil.Get(token).NoSync();
+            var (clientProvider, config) = ((IHuggingFaceOpenApiHttpClient, IConfiguration))state;
+            HttpClient httpClient = await clientProvider.Get(token).NoSync();
 
-            var apiKey = configuration.GetValueStrict<string>("HuggingFace:ApiKey");
-            string authHeaderName = configuration["HuggingFace:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = configuration["HuggingFace:AuthHeaderValueTemplate"] ?? "Bearer {token}";
+            var apiKey = config.GetStringStrict("HuggingFace:ApiKey");
+            string authHeaderName = config["HuggingFace:AuthHeaderName"] ?? "Authorization";
+            string authHeaderValueTemplate = config["HuggingFace:AuthHeaderValueTemplate"] ?? "Bearer {token}";
             string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient)
             {
-                BaseUrl = configuration["HuggingFace:ClientBaseUrl"] ?? "https://huggingface.co"
+                BaseUrl = config["HuggingFace:ClientBaseUrl"] ?? "https://huggingface.co"
             };
 
             return new HuggingFaceOpenApiClient(requestAdapter);
