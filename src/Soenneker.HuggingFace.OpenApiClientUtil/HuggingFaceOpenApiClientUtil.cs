@@ -27,8 +27,8 @@ public sealed class HuggingFaceOpenApiClientUtil : IHuggingFaceOpenApiClientUtil
 
             var apiKey = config.GetStringStrict("HuggingFace:ApiKey");
             string authHeaderName = config["HuggingFace:AuthHeaderName"] ?? "Authorization";
-            string authHeaderValueTemplate = config["HuggingFace:AuthHeaderValueTemplate"] ?? "Bearer {token}";
-            string authHeaderValue = authHeaderValueTemplate.Replace("{token}", apiKey, StringComparison.Ordinal);
+            string? template = config["HuggingFace:AuthHeaderValueTemplate"];
+            string authHeaderValue = template is null ? "Bearer " + apiKey : template.Replace("{token}", apiKey, StringComparison.Ordinal);
 
             var requestAdapter = new HttpClientRequestAdapter(new GenericAuthenticationProvider(headerName: authHeaderName, headerValue: authHeaderValue),
                 httpClient: httpClient)
